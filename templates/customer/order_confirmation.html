@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Order Confirmation - Customer{% endblock %}
+
+{% block content %}
+<div class="text-center mb-4">
+    <div class="text-success">
+        <i class="fas fa-check-circle fa-4x mb-3"></i>
+    </div>
+    <h2>Order Confirmed!</h2>
+    <p class="lead text-muted">Thank you for your purchase. Your order has been successfully placed.</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Order Details -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>Order Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6>Order Information</h6>
+                        <p><strong>Order Number:</strong> {{ order.order_number }}</p>
+                        <p><strong>Date:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        <p><strong>Payment Method:</strong> {{ order.payment_method.title() }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Customer Information</h6>
+                        <p><strong>Name:</strong> {{ order.customer.first_name }} {{ order.customer.last_name }}</p>
+                        <p><strong>Email:</strong> {{ order.customer.email }}</p>
+                        {% if order.customer.phone %}
+                            <p><strong>Phone:</strong> {{ order.customer.phone }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Order Items -->
+                <h6>Items Ordered</h6>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.order_items %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.product.name }}</strong><br>
+                                    <small class="text-muted">{{ item.product.category.name }}</small>
+                                </td>
+                                <td>{{ item.quantity }}</td>
+                                <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                                <td><strong>${{ "%.2f"|format(item.total_price) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-success">
+                                <th colspan="3">Total Amount:</th>
+                                <th>${{ "%.2f"|format(order.total_amount) }}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Next Steps -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>What's Next?</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-clock me-2"></i>Order Processing</h6>
+                        <p class="mb-3">Your order is being processed and will be ready for pickup or delivery soon.</p>
+                        
+                        <h6><i class="fas fa-envelope me-2"></i>Confirmation Email</h6>
+                        <p class="mb-3">A confirmation email has been sent to {{ order.customer.email }}.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-question-circle me-2"></i>Need Help?</h6>
+                        <p class="mb-3">If you have any questions about your order, please contact our customer service.</p>
+                        
+                        <h6><i class="fas fa-redo me-2"></i>Continue Shopping</h6>
+                        <p>Browse more products and add them to your cart for your next order.</p>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <a href="{{ url_for('customer.products') }}" class="btn btn-primary me-2">
+                        <i class="fas fa-shopping-bag me-2"></i>Continue Shopping
+                    </a>
+                    <a href="{{ url_for('customer.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-user me-2"></i>My Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

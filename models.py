@@ -5,181 +5,139 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(64), unique=True, nullable=False)
+    username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(256))
-    first_name = db.Column(db.String(64), nullable=False)
-    last_name = db.Column(db.String(64), nullable=False)
-    role = db.Column(db.String(20), nullable=False, default='student')  # student, lecturer, admin
+    password_hash = db.Column(db.String(256), nullable=False)
+    role = db.Column(db.String(20), nullable=False, default='customer')  # admin, staff, customer
+    first_name = db.Column(db.String(50), nullable=False)
+    last_name = db.Column(db.String(50), nullable=False)
+    phone = db.Column(db.String(20))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
+    active = db.Column(db.Boolean, default=True)
+
     # Relationships
-    enrollments = db.relationship('Enrollment', backref='user', lazy='dynamic')
-    taught_courses = db.relationship('Course', backref='lecturer', lazy='dynamic')
-    submissions = db.relationship('Submission', backref='student', lazy='dynamic')
-    posts = db.relationship('Post', backref='author', lazy='dynamic')
-    grades = db.relationship('Grade', backref='student', lazy='dynamic')
-    
+    orders = db.relationship('Order', foreign_keys='Order.customer_id', backref='customer', lazy=True)
+    processed_orders = db.relationship('Order', foreign_keys='Order.staff_id', backref='staff', lazy=True)
+    purchase_orders = db.relationship('PurchaseOrder', foreign_keys='PurchaseOrder.admin_id', backref='admin', lazy=True)
+
     def set_password(self, password):
-        # For this application, we store passwords as plain text as requested
-        self.password_hash = password
-    
+        self.password_hash = generate_password_hash(password)
+
     def check_password(self, password):
-        return self.password_hash == password
-    
-    def get_full_name(self):
-        return f"{self.first_name} {self.last_name}"
-    
-    def is_admin(self):
-        return self.role == 'admin'
-    
-    def is_lecturer(self):
-        return self.role == 'lecturer'
-    
-    def is_student(self):
-        return self.role == 'student'
+        return check_password_hash(self.password_hash, password)
 
-class Course(db.Model):
+    def __repr__(self):
+        return f'<User {self.username}>'
+
+class Category(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    code = db.Column(db.String(20), unique=True, nullable=False)
-    title = db.Column(db.String(200), nullable=False)
+    name = db.Column(db.String(100), unique=True, nullable=False)
     description = db.Column(db.Text)
-    lecturer_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
+
     # Relationships
-    enrollments = db.relationship('Enrollment', backref='course', lazy='dynamic', cascade='all, delete-orphan')
-    assignments = db.relationship('Assignment', backref='course', lazy='dynamic', cascade='all, delete-orphan')
-    discussions = db.relationship('Discussion', backref='course', lazy='dynamic', cascade='all, delete-orphan')
+    products = db.relationship('Product', backref='category', lazy=True)
 
-class Enrollment(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=False)
-    enrolled_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    __table_args__ = (db.UniqueConstraint('user_id', 'course_id'),)
+    def __repr__(self):
+        return f'<Category {self.name}>'
 
-class Assignment(db.Model):
+class Supplier(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(200), nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    contact_person = db.Column(db.String(100))
+    email = db.Column(db.String(120))
+    phone = db.Column(db.String(20))
+    address = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Relationships
+    products = db.relationship('Product', backref='supplier', lazy=True)
+    purchase_orders = db.relationship('PurchaseOrder', backref='supplier', lazy=True)
+
+    def __repr__(self):
+        return f'<Supplier {self.name}>'
+
+class Product(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text)
-    course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=False)
-    max_points = db.Column(db.Integer, default=100)
-    due_date = db.Column(db.DateTime)
+    sku = db.Column(db.String(50), unique=True, nullable=False)
+    barcode = db.Column(db.String(50), unique=True)
+    price = db.Column(db.Numeric(10, 2), nullable=False)
+    cost_price = db.Column(db.Numeric(10, 2), nullable=False)
+    stock_quantity = db.Column(db.Integer, nullable=False, default=0)
+    min_stock_level = db.Column(db.Integer, default=10)
+    category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
+    supplier_id = db.Column(db.Integer, db.ForeignKey('supplier.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    active = db.Column(db.Boolean, default=True)
+
     # Relationships
-    submissions = db.relationship('Submission', backref='assignment', lazy='dynamic', cascade='all, delete-orphan')
-    grades = db.relationship('Grade', backref='assignment', lazy='dynamic', cascade='all, delete-orphan')
+    order_items = db.relationship('OrderItem', backref='product', lazy=True)
+    purchase_order_items = db.relationship('PurchaseOrderItem', backref='product', lazy=True)
 
-class Submission(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    assignment_id = db.Column(db.Integer, db.ForeignKey('assignment.id'), nullable=False)
-    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    content = db.Column(db.Text)
-    file_path = db.Column(db.String(255))
-    url = db.Column(db.String(255))
-    submitted_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    def is_late(self):
-        if self.assignment.due_date:
-            return self.submitted_at > self.assignment.due_date
-        return False
+    @property
+    def is_low_stock(self):
+        return self.stock_quantity <= self.min_stock_level
 
-class Grade(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    assignment_id = db.Column(db.Integer, db.ForeignKey('assignment.id'), nullable=False)
-    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    points_earned = db.Column(db.Float, default=0)
-    feedback = db.Column(db.Text)
-    graded_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    __table_args__ = (db.UniqueConstraint('assignment_id', 'student_id'),)
-    
-    def get_percentage(self):
-        if self.assignment.max_points > 0:
-            return (self.points_earned / self.assignment.max_points) * 100
-        return 0
+    def __repr__(self):
+        return f'<Product {self.name}>'
 
-class Discussion(db.Model):
+class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(200), nullable=False)
-    description = db.Column(db.Text)
-    course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=False)
+    order_number = db.Column(db.String(50), unique=True, nullable=False)
+    customer_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    staff_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    total_amount = db.Column(db.Numeric(10, 2), nullable=False)
+    tax_amount = db.Column(db.Numeric(10, 2), default=0)
+    discount_amount = db.Column(db.Numeric(10, 2), default=0)
+    payment_method = db.Column(db.String(20), nullable=False)  # cash, card, online
+    status = db.Column(db.String(20), default='completed')  # pending, completed, cancelled
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # Relationships
-    posts = db.relationship('Post', backref='discussion', lazy='dynamic', cascade='all, delete-orphan')
 
-class Post(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    content = db.Column(db.Text, nullable=False)
-    discussion_id = db.Column(db.Integer, db.ForeignKey('discussion.id'), nullable=False)
-    author_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    parent_id = db.Column(db.Integer, db.ForeignKey('post.id'))  # For replies
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # Self-referential relationship for replies
-    replies = db.relationship('Post', backref=db.backref('parent', remote_side=[id]), lazy='dynamic')
-
-class LectureRoom(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    room_name = db.Column(db.String(100), unique=True, nullable=False)
-    course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=False)
-    lecturer_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    title = db.Column(db.String(200), nullable=False)
-    description = db.Column(db.Text)
-    scheduled_start = db.Column(db.DateTime)
-    scheduled_end = db.Column(db.DateTime)
-    actual_start = db.Column(db.DateTime)
-    actual_end = db.Column(db.DateTime)
-    is_active = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
     # Relationships
-    course = db.relationship('Course', backref='lecture_rooms')
-    lecturer = db.relationship('User', backref='hosted_rooms')
-    session_logs = db.relationship('LectureSessionLog', backref='lecture_room', lazy='dynamic', cascade='all, delete-orphan')
-    
-    def generate_room_name(self):
-        """Generate a unique room name based on course and timestamp"""
-        import uuid
-        # Use an even simpler format to ensure anonymous access
-        return f"{self.course.code}{uuid.uuid4().hex[:6]}"
-    
-    def get_jitsi_url(self):
-        """Get the full Jitsi Meet URL for this room"""
-        return f"https://meet.jit.si/{self.room_name}"
-    
-    def start_session(self):
-        """Mark the session as started"""
-        self.is_active = True
-        self.actual_start = datetime.utcnow()
-        
-    def end_session(self):
-        """Mark the session as ended"""
-        self.is_active = False
-        self.actual_end = datetime.utcnow()
+    order_items = db.relationship('OrderItem', backref='order', lazy=True, cascade='all, delete-orphan')
 
-class LectureSessionLog(db.Model):
+    def __repr__(self):
+        return f'<Order {self.order_number}>'
+
+class OrderItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    lecture_room_id = db.Column(db.Integer, db.ForeignKey('lecture_room.id'), nullable=False)
-    participant_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    joined_at = db.Column(db.DateTime, default=datetime.utcnow)
-    left_at = db.Column(db.DateTime)
-    duration_minutes = db.Column(db.Integer)  # Calculated when participant leaves
-    
+    order_id = db.Column(db.Integer, db.ForeignKey('order.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    unit_price = db.Column(db.Numeric(10, 2), nullable=False)
+    total_price = db.Column(db.Numeric(10, 2), nullable=False)
+
+    def __repr__(self):
+        return f'<OrderItem {self.id}>'
+
+class PurchaseOrder(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    po_number = db.Column(db.String(50), unique=True, nullable=False)
+    supplier_id = db.Column(db.Integer, db.ForeignKey('supplier.id'), nullable=False)
+    admin_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    total_amount = db.Column(db.Numeric(10, 2), nullable=False)
+    status = db.Column(db.String(20), default='pending')  # pending, received, cancelled
+    order_date = db.Column(db.DateTime, default=datetime.utcnow)
+    expected_date = db.Column(db.DateTime)
+    received_date = db.Column(db.DateTime)
+
     # Relationships
-    participant = db.relationship('User', backref='lecture_sessions')
-    
-    def calculate_duration(self):
-        """Calculate session duration when participant leaves"""
-        if self.left_at and self.joined_at:
-            duration = self.left_at - self.joined_at
-            self.duration_minutes = int(duration.total_seconds() / 60)
-        
-    def mark_left(self):
-        """Mark participant as left and calculate duration"""
-        self.left_at = datetime.utcnow()
-        self.calculate_duration()
+    purchase_order_items = db.relationship('PurchaseOrderItem', backref='purchase_order', lazy=True, cascade='all, delete-orphan')
+
+    def __repr__(self):
+        return f'<PurchaseOrder {self.po_number}>'
+
+class PurchaseOrderItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    purchase_order_id = db.Column(db.Integer, db.ForeignKey('purchase_order.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    quantity_ordered = db.Column(db.Integer, nullable=False)
+    quantity_received = db.Column(db.Integer, default=0)
+    unit_cost = db.Column(db.Numeric(10, 2), nullable=False)
+    total_cost = db.Column(db.Numeric(10, 2), nullable=False)
+
+    def __repr__(self):
+        return f'<PurchaseOrderItem {self.id}>'

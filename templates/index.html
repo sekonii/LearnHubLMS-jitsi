@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Supermarket POS System{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center py-5 mb-5 rounded">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="display-4 mb-4">
+                <i class="fas fa-store"></i>
+                Welcome to Supermarket POS
+            </h1>
+            <p class="lead mb-4">
+                Complete point of sale solution for modern supermarkets with inventory management, 
+                multi-role authentication, and comprehensive reporting.
+            </p>
+            
+            {% if not current_user.is_authenticated %}
+                <div class="row justify-content-center">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Get Started</h5>
+                                <p class="card-text">Login to access the system with your role-specific dashboard.</p>
+                                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Login
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-user-shield fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Admin Dashboard</h5>
+                <p class="card-text">
+                    Complete system administration including user management, inventory control, 
+                    and supplier ordering.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-cash-register fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Staff POS System</h5>
+                <p class="card-text">
+                    Efficient point of sale interface for processing customer transactions 
+                    and managing daily operations.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-shopping-cart fa-3x text-info mb-3"></i>
+                <h5 class="card-title">Customer Shopping</h5>
+                <p class="card-text">
+                    Browse products, add items to cart, and complete purchases through 
+                    our user-friendly interface.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>System Features</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>Multi-role authentication system</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Inventory management and tracking</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Point of sale transactions</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Customer shopping cart</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>Supplier order management</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Receipt generation</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Low stock alerts</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Comprehensive reporting</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not current_user.is_authenticated %}
+<div class="row mt-5">
+    <div class="col-lg-12">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h5 class="card-title">Demo Accounts</h5>
+                <p class="card-text">Use these demo accounts to explore the system:</p>
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>Administrator:</strong><br>
+                        Username: admin<br>
+                        Password: admin123
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Staff Member:</strong><br>
+                        Username: staff<br>
+                        Password: staff123
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Customer:</strong><br>
+                        Username: customer<br>
+                        Password: cust123
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
