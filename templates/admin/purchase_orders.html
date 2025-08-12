@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Purchase Orders - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-shopping-cart me-2"></i>Purchase Orders</h2>
+    <a href="{{ url_for('admin.create_purchase_order') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Create Purchase Order
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if orders.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>PO Number</th>
+                            <th>Supplier</th>
+                            <th>Items</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                            <th>Order Date</th>
+                            <th>Expected Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders.items %}
+                        <tr class="{{ 'table-warning' if order.status == 'pending' else 'table-success' if order.status == 'received' else '' }}">
+                            <td><code>{{ order.po_number }}</code></td>
+                            <td>{{ order.supplier.name }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ order.purchase_order_items|length }} items</span>
+                            </td>
+                            <td><strong>${{ "%.2f"|format(order.total_amount) }}</strong></td>
+                            <td>
+                                <span class="badge bg-{{ 'warning' if order.status == 'pending' else 'success' if order.status == 'received' else 'secondary' }}">
+                                    {{ order.status.title() }}
+                                </span>
+                            </td>
+                            <td>{{ order.order_date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                {% if order.expected_date %}
+                                    {{ order.expected_date.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    {% if order.status == 'pending' %}
+                                        <a href="{{ url_for('admin.edit_purchase_order', po_id=order.id) }}" 
+                                           class="btn btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form method="POST" action="{{ url_for('admin.receive_purchase_order', po_id=order.id) }}" class="d-inline">
+                                            {{ csrf_token() }}
+                                            <button type="submit" class="btn btn-outline-success" title="Mark as Received"
+                                                    onclick="return confirm('Mark this purchase order as received? This will update inventory.')">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <button class="btn btn-outline-info" title="View Details" 
+                                                data-bs-toggle="modal" data-bs-target="#poModal{{ order.id }}">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- PO Details Modal -->
+                        <div class="modal fade" id="poModal{{ order.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">{{ order.po_number }} - Details</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <p><strong>Supplier:</strong> {{ order.supplier.name }}</p>
+                                                <p><strong>Status:</strong> 
+                                                    <span class="badge bg-{{ 'warning' if order.status == 'pending' else 'success' }}">
+                                                        {{ order.status.title() }}
+                                                    </span>
+                                                </p>
+                                                <p><strong>Order Date:</strong> {{ order.order_date.strftime('%Y-%m-%d') }}</p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <p><strong>Expected Date:</strong> 
+                                                    {{ order.expected_date.strftime('%Y-%m-%d') if order.expected_date else 'N/A' }}
+                                                </p>
+                                                {% if order.received_date %}
+                                                    <p><strong>Received Date:</strong> {{ order.received_date.strftime('%Y-%m-%d') }}</p>
+                                                {% endif %}
+                                                <p><strong>Total:</strong> ${{ "%.2f"|format(order.total_amount) }}</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <h6>Items:</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Product</th>
+                                                        <th>Ordered</th>
+                                                        <th>Received</th>
+                                                        <th>Unit Cost</th>
+                                                        <th>Total</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for item in order.purchase_order_items %}
+                                                    <tr>
+                                                        <td>{{ item.product.name }}</td>
+                                                        <td>{{ item.quantity_ordered }}</td>
+                                                        <td>{{ item.quantity_received }}</td>
+                                                        <td>${{ "%.2f"|format(item.unit_cost) }}</td>
+                                                        <td>${{ "%.2f"|format(item.total_cost) }}</td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if orders.pages > 1 %}
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center">
+                        {% if orders.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.purchase_orders', page=orders.prev_num) }}">Previous</a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for page_num in orders.iter_pages() %}
+                            {% if page_num %}
+                                {% if page_num != orders.page %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('admin.purchase_orders', page=page_num) }}">{{ page_num }}</a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ page_num }}</span>
+                                    </li>
+                                {% endif %}
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">…</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if orders.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.purchase_orders', page=orders.next_num) }}">Next</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No purchase orders found.</p>
+                <a href="{{ url_for('admin.create_purchase_order') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Create First Purchase Order
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

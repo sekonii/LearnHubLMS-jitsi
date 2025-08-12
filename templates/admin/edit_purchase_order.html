@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Purchase Order {{ po.po_number }} - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-edit me-2"></i>Edit Purchase Order: {{ po.po_number }}</h2>
+    <div>
+        <a href="{{ url_for('admin.purchase_orders') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Purchase Orders
+        </a>
+    </div>
+</div>
+
+<!-- PO Information -->
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <p><strong>PO Number:</strong> {{ po.po_number }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <p><strong>Supplier:</strong> {{ po.supplier.name }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <p><strong>Status:</strong> 
+                            <span class="badge bg-{{ 'warning' if po.status == 'pending' else 'success' }}">
+                                {{ po.status.title() }}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-3">
+                        <p><strong>Total:</strong> ${{ "%.2f"|format(po.total_amount) }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Add Items -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Add Items</h5>
+            </div>
+            <div class="card-body">
+                {% if po.status == 'pending' %}
+                    <form method="POST" action="{{ url_for('admin.add_po_item', po_id=po.id) }}">
+                        {{ csrf_token() }}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Product</label>
+                            <select name="product_id" class="form-select" required>
+                                <option value="">Select Product</option>
+                                {% for product in supplier_products %}
+                                    <option value="{{ product.id }}">
+                                        {{ product.name }} - ${{ "%.2f"|format(product.cost_price) }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" name="quantity" class="form-control" min="1" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-plus me-2"></i>Add Item
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Cannot modify items - Purchase order is {{ po.status }}.
+                    </div>
+                {% endif %}
+                
+                {% if not supplier_products %}
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No products available from this supplier.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Current Items -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Purchase Order Items</h5>
+            </div>
+            <div class="card-body">
+                {% if po.purchase_order_items %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Cost</th>
+                                    <th>Total Cost</th>
+                                    {% if po.status == 'received' %}
+                                        <th>Received</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in po.purchase_order_items %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.product.name }}</strong><br>
+                                        <small class="text-muted">{{ item.product.sku }}</small>
+                                    </td>
+                                    <td>{{ item.quantity_ordered }}</td>
+                                    <td>${{ "%.2f"|format(item.unit_cost) }}</td>
+                                    <td><strong>${{ "%.2f"|format(item.total_cost) }}</strong></td>
+                                    {% if po.status == 'received' %}
+                                        <td>
+                                            <span class="badge bg-success">{{ item.quantity_received }}</span>
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-success">
+                                    <th colspan="{{ '4' if po.status != 'received' else '5' }}">
+                                        Total: ${{ "%.2f"|format(po.total_amount) }}
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    
+                    {% if po.status == 'pending' and po.purchase_order_items %}
+                        <div class="mt-3">
+                            <form method="POST" action="{{ url_for('admin.receive_purchase_order', po_id=po.id) }}" class="d-inline">
+                                {{ csrf_token() }}
+                                <button type="submit" class="btn btn-success"
+                                        onclick="return confirm('Mark this purchase order as received? This will update inventory for all items.')">
+                                    <i class="fas fa-check me-2"></i>Mark as Received
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-box fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No items added to this purchase order yet.</p>
+                        {% if po.status == 'pending' %}
+                            <p class="text-muted">Use the form on the left to add products.</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

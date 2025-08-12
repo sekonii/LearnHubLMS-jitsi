@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Cart - Customer{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-shopping-cart me-2"></i>Shopping Cart</h2>
+    <a href="{{ url_for('customer.products') }}" class="btn btn-outline-primary">
+        <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+    </a>
+</div>
+
+{% if cart_items %}
+    <div class="row">
+        <!-- Cart Items -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Cart Items ({{ cart_items|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% for item in cart_items %}
+                    <div class="row align-items-center border-bottom py-3">
+                        <div class="col-md-6">
+                            <div>
+                                <h6 class="mb-1">{{ item.product.name }}</h6>
+                                <small class="text-muted">SKU: {{ item.product.sku }}</small><br>
+                                <small class="text-muted">Category: {{ item.product.category.name }}</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <strong>₦{{ "%.2f"|format(item.product.price|float) }}</strong>
+                        </div>
+                        <div class="col-md-2">
+                            <form method="POST" action="{{ url_for('customer.update_cart') }}" class="d-flex">
+                                
+                                <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                                <input type="number" name="quantity" value="{{ item.quantity }}" 
+                                       min="1" max="{{ item.product.stock_quantity }}" 
+                                       class="form-control form-control-sm me-2" style="width: 70px;"
+                                       onchange="this.form.submit()">
+                            </form>
+                        </div>
+                        <div class="col-md-1">
+                            <strong>₦{{ "%.2f"|format(item.subtotal|float) }}</strong>
+                        </div>
+                        <div class="col-md-1">
+                            <a href="{{ url_for('customer.remove_from_cart', product_id=item.product_id) }}" 
+                               class="btn btn-outline-danger btn-sm" title="Remove">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Cart Summary -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Items ({{ cart_items|length }}):</span>
+                        <span>₦{{ "%.2f"|format(total|float) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tax:</span>
+                        <span>₦0.00</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>Total:</strong>
+                        <strong>₦{{ "%.2f"|format(total|float) }}</strong>
+                    </div>
+
+                    <a href="{{ url_for('customer.checkout') }}" class="btn btn-success w-100 mb-2">
+                        <i class="fas fa-credit-card me-2"></i>Proceed to Checkout
+                    </a>
+
+                    <a href="{{ url_for('customer.products') }}" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-shopping-bag me-2"></i>Continue Shopping
+                    </a>
+                </div>
+            </div>
+
+            <!-- Cart Tips -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-lightbulb me-2"></i>Tips</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li><small><i class="fas fa-check text-success me-1"></i>Update quantities directly in the cart</small></li>
+                        <li><small><i class="fas fa-check text-success me-1"></i>Free checkout for all customers</small></li>
+                        <li><small><i class="fas fa-check text-success me-1"></i>Items are reserved while in your cart</small></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-4x text-muted mb-4"></i>
+        <h4>Your cart is empty</h4>
+        <p class="text-muted mb-4">Add some products to your cart to get started!</p>
+        <a href="{{ url_for('customer.products') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+        </a>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+{% endblock %}

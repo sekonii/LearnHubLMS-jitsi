@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Customer{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-user me-2"></i>My Dashboard</h2>
+    <a href="{{ url_for('customer.products') }}" class="btn btn-primary">
+        <i class="fas fa-shopping-bag me-2"></i>Shop Now
+    </a>
+</div>
+
+<!-- Welcome Section -->
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h4>Welcome back, {{ current_user.first_name }}!</h4>
+                        <p class="mb-0">Browse our products and add items to your cart for easy checkout.</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <i class="fas fa-shopping-cart fa-3x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-shopping-bag fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Browse Products</h5>
+                <p class="card-text">Explore our wide selection of fresh products and groceries.</p>
+                <a href="{{ url_for('customer.products') }}" class="btn btn-primary">
+                    <i class="fas fa-arrow-right me-2"></i>Start Shopping
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-shopping-cart fa-3x text-success mb-3"></i>
+                <h5 class="card-title">My Cart</h5>
+                <p class="card-text">View and manage items in your shopping cart.</p>
+                <a href="{{ url_for('customer.cart') }}" class="btn btn-success">
+                    <i class="fas fa-shopping-cart me-2"></i>View Cart
+                    {% set cart_count = session.cart.values() | sum(attribute='quantity') if session.cart else 0 %}
+                    {% if cart_count > 0 %}
+                        <span class="badge bg-light text-dark ms-1">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-history fa-3x text-info mb-3"></i>
+                <h5 class="card-title">Order History</h5>
+                <p class="card-text">View your past orders and order details.</p>
+                <span class="badge bg-info">{{ recent_orders|length }} recent orders</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Recent Orders</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Order #</th>
+                                    <th>Items</th>
+                                    <th>Total</th>
+                                    <th>Payment</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                <tr>
+                                    <td><code>{{ order.order_number }}</code></td>
+                                    <td>
+                                        <span class="badge bg-info">{{ order.order_items|length }} items</span>
+                                        <br>
+                                        <small class="text-muted">
+                                            {% for item in order.order_items[:2] %}
+                                                {{ item.product.name }}{% if not loop.last %}, {% endif %}
+                                            {% endfor %}
+                                            {% if order.order_items|length > 2 %}...{% endif %}
+                                        </small>
+                                    </td>
+                                    <td><strong>${{ "%.2f"|format(order.total_amount) }}</strong></td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ order.payment_method.title() }}</span>
+                                    </td>
+                                    <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        <span class="badge bg-success">{{ order.status.title() }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-shopping-bag fa-3x text-muted mb-3"></i>
+                        <h5>No orders yet</h5>
+                        <p class="text-muted">Start shopping to see your orders here.</p>
+                        <a href="{{ url_for('customer.products') }}" class="btn btn-primary">
+                            <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
